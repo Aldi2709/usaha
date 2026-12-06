@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>ALDIVA Animation Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--tx:#222;--mut:#777;--ac:#6c4cf1;--bd:#ddd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15141a;--card:#201f28;--tx:#eee;--mut:#999;--bd:#383644}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif}
+header{padding:10px 14px}h1{margin:0;font-size:18px}small,.m{color:var(--mut)}
+nav{display:flex;overflow-x:auto;gap:6px;padding:0 10px 8px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+nav button{white-space:nowrap}button,select,input,textarea{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button{cursor:pointer}button.on,button.p{background:var(--ac);color:#fff;border-color:var(--ac)}button.r{background:#d33;color:#fff}button.g{background:#2a9d4a;color:#fff}
+main{padding:10px;max-width:900px;margin:auto}.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+canvas{width:100%;border-radius:12px;background:#9ad;display:block}textarea,input{width:100%;margin:4px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bd)}
+.sim{background:#fc3;color:#000}.real{background:#2a9d4a;color:#fff}pre{white-space:pre-wrap;margin:4px 0}
+</style></head><body>
+<header><h1>🎬 ALDIVA ANIMATION STUDIO</h1><small>Stories Come Alive. · CEO: Aldi</small></header>
+<nav id="nav"></nav><main id="v"></main>
+<script>
+const E=[['RUDY','Research Manager','#e67e22','Rasa ingin tahu, cepat menangkap tren',[1,1],'Ruang Riset','Riset topik & tren, 3 ide'],
+['ANA','Story Developer','#e84393','Imajinatif, suka plot twist',[3,1],'Ruang Cerita','Kembangkan topik jadi cerita'],
+['BANDI','Character Director','#0984e3','Ekspresif, perfeksionis',[5,1],'Ruang Produksi','Karakter, sifat, ekspresi, aksi'],
+['WAHYU','Scriptwriter','#00b894','Tenang, detail dialog',[7,1],'Ruang Produksi','Skrip & dialog 9:16, 1–3 menit'],
+['DINA','Animator','#6c5ce7','Energik, visual',[1,6],'Ruang Produksi','Ilustrasi & animasi'],
+['FAJAR','Video Editor','#d63031','Teliti soal ritme',[3,6],'Ruang Editing','Edit video, suara, musik, subtitle'],
+['SINTA','Quality Control','#636e72','Kritis, tegas',[5,6],'Ruang Editing','Cek kualitas video'],
+['DITO','Publishing Manager','#fdcb6e','Rapi, paham algoritma',[7,6],'Ruang Rapat','Caption, hashtag, jadwal TikTok']].map((a,i)=>({i,n:a[0],r:a[1],c:a[2],p:a[3],d:a[4],room:a[5],job:a[6]}));
+const KEY='aldiva_v1';let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=S||{proj:[],chat:[],set:{backend:''}};const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);let tab='Virtual Office';
+const TABS=['Virtual Office','Employees','AI Chat','Production Board','Animation Projects','Series Manager','Video Library','CEO Dashboard','Settings'];
+$('nav').innerHTML=TABS.map(t=>`<button data-t="${t}" onclick="go('${t}')">${t}</button>`).join('');
+const now=()=>new Date().toLocaleString('id-ID'),esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function go(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));R[t]();}
+const active=i=>S.proj.find(p=>p.status=='produksi'&&p.stage==i);
+const log=(p,m)=>{p.log.push(now()+' — '+m)};
+/* ---- OFFICE ---- */
+let cv,cx,chars=[];const TW=44,TH=22,OX=260,OY=30;
+const iso=(x,y)=>[OX+(x-y)*TW/2,OY+(x+y)*TH/2];
+const WP=[[4,4],[2,3],[6,3],[4,5],[8,4],[1,4]],MEET=[[3.5,4],[4.5,4],[4,3.5],[4,4.5],[3.5,3.5],[4.5,4.5],[3.5,4.5],[4.5,3.5]];
+function office(){$('v').innerHTML='<canvas id="cv" width="520" height="330"></canvas><div class="c"><b>Tampilan = simulasi visual.</b> Karyawan duduk & mengetik <u>hanya</u> jika punya tugas aktif di Production Board. Gerak lain hanya animasi dekoratif, bukan pekerjaan AI. <div id="meet" class="m"></div></div>';
+cv=$('cv');cx=cv.getContext('2d');
+if(!chars.length)chars=E.map(e=>({e,x:e.d[0],y:e.d[1],tx:e.d[0],ty:e.d[1],t:0,say:'',st:'idle',w:0}));}
+function tile(x,y,w,h,col,z=0){const p=[iso(x,y),iso(x+w,y),iso(x+w,y+h),iso(x,y+h)];cx.fillStyle=col;cx.beginPath();p.forEach((q,i)=>i?cx.lineTo(q[0],q[1]-z):cx.moveTo(q[0],q[1]-z));cx.fill();}
+function box(x,y,w,h,col,ht){tile(x,y,w,h,col,ht);const a=iso(x,y+h),b=iso(x+w,y+h),c=iso(x+w,y);cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.moveTo(a[0],a[1]-ht);cx.lineTo(b[0],b[1]-ht);cx.lineTo(b[0],b[1]);cx.lineTo(a[0],a[1]);cx.fill();cx.fillStyle='rgba(0,0,0,.12)';cx.beginPath();cx.moveTo(b[0],b[1]-ht);cx.lineTo(c[0],c[1]-ht);cx.lineTo(c[0],c[1]);cx.lineTo(b[0],b[1]);cx.fill();}
+function lab(t,x,y){const p=iso(x,y);cx.fillStyle='#fff';cx.font='bold 9px sans-serif';cx.textAlign='center';cx.fillText(t,p[0],p[1]);}
+function draw(){cx.clearRect(0,0,520,330);
+const g=cx.createLinearGradient(0,0,0,330);g.addColorStop(0,'#7ec8ee');g.addColorStop(1,'#cfe9f7');cx.fillStyle=g;cx.fillRect(0,0,520,330);
+cx.fillStyle='#8aa';[30,70,110,420,460].forEach((x,i)=>cx.fillRect(x,40+i%3*12,26,70-i%3*12));
+tile(0,0,9,9,'#e8dcc4');tile(0,0,9,4,'#d9e8d4');tile(0,4.2,9,4.8,'#dcd4ea');tile(3.2,3.2,2.6,2.6,'#f3c9a5');
+lab('RISET',1.2,.3);lab('CERITA',3.2,.3);lab('PRODUKSI',5.6,.3);lab('DIREKTUR (Aldi)',7.6,.3);lab('EDITING',3,8.6);lab('RAPAT',4.5,3.4);
+box(7,.3,1.6,1,'#8d5524',8);
+E.forEach(e=>box(e.d[0]-.4,e.d[1]+.6,.9,.6,'#a0724a',5));
+box(3.7,3.7,1.1,1.1,'#7a4b2a',4);
+const L=[...chars].sort((a,b)=>a.x+a.y-b.x-b.y);
+L.forEach(c=>{const[x,y]=iso(c.x,c.y+(c.st=='sit'?.45:0));const walk=c.st=='walk',s=Math.sin(c.w);
+cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(x,y,8,3,0,0,7);cx.fill();
+cx.strokeStyle='#345';cx.lineWidth=3;if(c.st!='sit'){cx.beginPath();cx.moveTo(x-2,y-8);cx.lineTo(x-2+(walk?s*4:0),y);cx.moveTo(x+2,y-8);cx.lineTo(x+2-(walk?s*4:0),y);cx.stroke();}
+cx.fillStyle=c.e.c;cx.fillRect(x-6,y-22,12,14);
+cx.strokeStyle=c.e.c;cx.lineWidth=3;cx.beginPath();
+if(c.st=='talk'){cx.moveTo(x+6,y-20);cx.lineTo(x+9,y-30+Math.abs(s)*4);}else if(c.st=='sit'){cx.moveTo(x+6,y-18);cx.lineTo(x+9+s*2,y-12);cx.moveTo(x-6,y-18);cx.lineTo(x-9-s*2,y-12);}else{cx.moveTo(x+6,y-20);cx.lineTo(x+8,y-12+(walk?s*3:Math.sin(c.w/3)));}cx.stroke();
+cx.fillStyle='#ffd9b3';cx.beginPath();cx.arc(x,y-27,6,0,7);cx.fill();cx.fillStyle='#222';cx.fillRect(x-5,y-34,10,3);
+cx.fillStyle='#fff';cx.font='8px sans-serif';cx.textAlign='center';cx.fillText(c.e.n,x,y+9);
+if(c.say){cx.font='9px sans-serif';const w=cx.measureText(c.say).width+8;cx.fillStyle='#fff';cx.fillRect(x-w/2,y-54,w,13);cx.fillStyle='#222';cx.fillText(c.say,x,y-44);}});}
+const CH=['Hmm menarik…','Ada ide!','Cek dulu ya','Siap!','Setuju 👍','Coba versi lain?'];
+let meeting=0;
+function tick(dt){if(tab!='Virtual Office'||!cx)return;
+meeting-=dt;if(meeting<=0&&Math.random()<.002){meeting=9;}
+const meetBtn=$('meet');if(meetBtn)meetBtn.textContent=meeting>0?'🗣 Rapat sedang berlangsung (animasi)':'';
+chars.forEach((c,i)=>{const job=active(c.e.i);c.t-=dt;
+if(meeting>0&&!job){c.tx=MEET[i][0];c.ty=MEET[i][1];}
+else if(job){c.tx=c.e.d[0];c.ty=c.e.d[1];}
+else if(c.t<=0){const w=Math.random()<.5?c.e.d:WP[Math.random()*WP.length|0];c.tx=w[0];c.ty=w[1];c.t=4+Math.random()*6;}
+const dx=c.tx-c.x,dy=c.ty-c.y,d=Math.hypot(dx,dy);
+if(d>.05){c.x+=dx/d*Math.min(d,dt*1.3);c.y+=dy/d*Math.min(d,dt*1.3);c.st='walk';c.w+=dt*10;}
+else{c.w+=dt*(job?14:3);c.st=job?'sit':meeting>0?'talk':'idle';}
+if(!c.say||Math.random()<.004){c.say=job?(Math.random()<.5?'⌨ '+c.e.job.slice(0,14):''):(c.st=='talk'||Math.random()<.01?CH[Math.random()*CH.length|0]:'');}});
+draw();}
+let lt=0;(function loop(t){tick(Math.min((t-lt)/1000,.1)||0);lt=t;requestAnimationFrame(loop)})(0);
+/* ---- VIEWS ---- */
+const R={'Virtual Office':office,
+'Employees'(){$('v').innerHTML=E.map(e=>{const a=active(e.i);const done=S.proj.reduce((n,p)=>n+(p.out&&p.out[e.i]?1:0),0);
+const h=S.proj.flatMap(p=>p.log.filter(l=>l.includes(e.n)).map(l=>p.title+': '+l)).slice(-3);
+return`<div class="c"><div class="row"><span style="font-size:28px;background:${e.c};border-radius:50%;width:44px;height:44px;text-align:center">🧑</span><div><b>${e.n}</b> — ${e.r}<br><small>${e.p}</small></div></div>
+<div>📍 ${e.room} · Status: <span class="tag ${a?'sim':''}">${a?'Bekerja: '+esc(a.title):'Menunggu tugas'}</span> · Hasil tersimpan: ${done}</div>
+<small>Riwayat:<br>${h.length?h.map(esc).join('<br>'):'Belum ada.'}</small></div>`}).join('')},
+'AI Chat'(){$('v').innerHTML=`<div class="c">${S.chat.slice(-30).map(m=>`<div><b>${esc(m.f)}</b>: ${esc(m.t)}</div>`).join('')||'<small>Belum ada percakapan.</small>'}</div>
+<div class="c"><select id="to"><option value="SEMUA">Semua karyawan</option>${E.map(e=>`<option>${e.n}</option>`).join('')}</select><textarea id="msg" rows="2" placeholder="Perintah CEO…"></textarea><button class="p" onclick="send()">Kirim</button>
+<p class="m">Balasan AI butuh backend Gemini (Settings). Tanpa itu, perintah hanya dicatat — tidak ada balasan palsu.</p></div>`},
+'Production Board'(){$('v').innerHTML=E.map(e=>{const ps=S.proj.filter(p=>p.status=='produksi'&&p.stage==e.i);return`<div class="c"><b>${e.i+1}. ${e.n}</b> <small>${e.job}</small>${ps.map(p=>`<div class="c"><b>${esc(p.title)}</b> <span class="tag">${p.genre}</span><pre class="m">${e.i?'📥 Input: '+esc((p.out[e.i-1]||'').slice(0,200)):'Brief: '+esc(p.brief)}</pre>
+<textarea id="o${p.id}" rows="4" placeholder="Tempel hasil kerja ${e.n} di sini (mis. dari Gemini)"></textarea><button class="g" onclick="done(${p.id})">Hasil selesai → lanjut</button></div>`).join('')||'<br><small>Tidak ada tugas.</small>'}</div>`}).join('')},
+'Animation Projects'(){$('v').innerHTML=`<div class="c"><b>Proyek baru</b><input id="t" placeholder="Judul"><textarea id="b" rows="2" placeholder="Brief / topik"></textarea>
+<div class="row"><select id="g"><option>Komedi</option><option>Horor</option><option>Petualangan</option></select><select id="ty"><option value="standalone">Standalone</option><option value="series">Series</option></select><input id="ep" type="number" min="5" max="10" value="5" style="width:80px" title="Jumlah episode"></div><button class="p" onclick="newP()">Mulai produksi</button></div>`+list(S.proj.filter(p=>p.type=='standalone'))},
+'Series Manager'(){const s=S.proj.filter(p=>p.type=='series');$('v').innerHTML=(s.length?'':'<div class="c">Belum ada series. Buat dari Animation Projects (5–10 episode, tiap part dengan cliffhanger).</div>')+list(s)},
+'Video Library'(){const v=S.proj.filter(p=>p.status=='approved'||p.status=='terbit');$('v').innerHTML=v.map(p=>`<div class="c"><b>${esc(p.title)}</b> ${p.part?'Part '+p.part:''}<br><input value="${esc(p.video||'')}" placeholder="Link/URL file video (hasil render FFmpeg)" onchange="setV(${p.id},this.value)"><pre>${esc(p.pub?.title||'')}\n${esc(p.pub?.cap||'')}\n${esc(p.pub?.tags||'')}\nJadwal: ${esc(p.pub?.when||'-')}</pre>
+<div class="row"><button onclick="cp(${p.id})">Salin caption</button>${p.video?`<a href="${esc(p.video)}" download><button>Unduh video</button></a>`:''}<button class="p" onclick="queue(${p.id})">${p.status=='terbit'?'✅ Dalam antrean':'Masukkan antrean'}</button></div></div>`).join('')||'<div class="c">Belum ada video yang disetujui CEO.</div>'},
+'CEO Dashboard'(){const r=S.proj.filter(p=>p.status=='review');$('v').innerHTML=`<div class="c"><b>Selamat datang, CEO Aldi.</b> Produksi: ${S.proj.filter(p=>p.status=='produksi').length} · Menunggu review: ${r.length} · Disetujui: ${S.proj.filter(p=>p.status=='approved'||p.status=='terbit').length}<br><small>Tidak ada publikasi otomatis tanpa persetujuan Anda.</small></div>`+
+(r.map(p=>`<div class="c"><b>${esc(p.title)}</b> ${p.part?'Part '+p.part+'/'+p.eps:''}<div>${E.map(e=>`<details><summary>${e.n} — ${p.out[e.i]?'<span class="tag real">hasil ada</span>':'<span class="tag sim">kosong</span>'}</summary><pre>${esc(p.out[e.i]||'-')}</pre></details>`).join('')}</div>
+<textarea id="n${p.id}" rows="2" placeholder="Catatan revisi (opsional)"></textarea><div class="row"><button class="g" onclick="dec(${p.id},'ok')">Setujui</button><button onclick="dec(${p.id},'rev')">Revisi</button><button class="r" onclick="dec(${p.id},'no')">Tolak</button></div></div>`).join('')||'<div class="c">Tidak ada yang menunggu review.</div>')+
+`<div class="c"><b>Perintah cepat</b><br><small>Gunakan AI Chat untuk memberi tugas ke semua / karyawan tertentu.</small></div>`},
+'Settings'(){$('v').innerHTML=`<div class="c"><b>Backend Gemini/FFmpeg</b><input id="be" value="${esc(S.set.backend)}" placeholder="https://backend-anda.example/api"><button onclick="S.set.backend=$('be').value;save();alert('Tersimpan')">Simpan</button>
+<p class="m">API key jangan ditaruh di sini. Simpan di backend (mis. Cloud Run/Functions secret). Halaman ini tidak memanggil backend sebelum Anda membuatnya.</p></div>
+<div class="c"><button class="r" onclick="if(confirm('Hapus semua data?')){S={proj:[],chat:[],set:{backend:''}};save();go('Settings')}">Reset data</button></div>`}};
+function list(a){return a.map(p=>`<div class="c"><b>${esc(p.title)}</b> <span class="tag">${p.genre}</span> <span class="tag">${p.status}${p.status=='produksi'?' · tahap '+(p.stage+1)+' '+E[p.stage].n:''}</span> ${p.type=='series'?`<span class="tag">Part ${p.part}/${p.eps}</span>`:''}<details><summary>Log</summary><pre>${esc(p.log.join('\n'))}</pre></details>${p.type=='series'&&p.status=='approved'&&p.part<p.eps?`<button onclick="nextEp(${p.id})">Buat Part ${p.part+1}</button>`:''}</div>`).join('')||'<div class="c">Belum ada proyek.</div>'}
+function newP(){const t=$('t').value.trim();if(!t)return alert('Isi judul');const ty=$('ty').value;S.proj.push({id:Date.now(),title:t,brief:$('b').value,genre:$('g').value,type:ty,part:ty=='series'?1:0,eps:Math.min(10,Math.max(5,+$('ep').value||5)),stage:0,out:[],status:'produksi',log:[now()+' — Proyek dibuat oleh Aldi. Tugas → RUDY']});save();go('Production Board')}
+function done(id){const p=S.proj.find(x=>x.id==id),v=$('o'+id).value.trim();if(!v)return alert('Tempel hasil kerja dulu — tidak ada hasil palsu.');
+p.out[p.stage]=v;log(p,E[p.stage].n+' menyelesaikan tugas ('+E[p.stage].job+')');if(p.stage<7){p.stage++;log(p,'Diserahkan ke '+E[p.stage].n)}else{p.status='review';log(p,'Menunggu review CEO')}save();go('Production Board')}
+function dec(id,d){const p=S.proj.find(x=>x.id==id),n=$('n'+id).value;
+if(d=='ok'){p.status='approved';p.pub={title:p.title+(p.part?' Part '+p.part:''),cap:(p.out[7]||'').slice(0,300),tags:'#animasi #'+p.genre.toLowerCase()+' #fyp',when:''};log(p,'CEO MENYETUJUI')}
+else if(d=='rev'){p.status='produksi';p.stage=Math.max(0,+prompt('Kembali ke tahap (1-8)?',5)-1||0);log(p,'CEO minta revisi: '+n)}else{p.status='ditolak';log(p,'CEO MENOLAK: '+n)}save();go('CEO Dashboard')}
+function nextEp(id){const p=S.proj.find(x=>x.id==id);S.proj.push({...p,id:Date.now(),part:p.part+1,stage:0,out:[],status:'produksi',video:'',pub:null,log:[now()+' — Part '+(p.part+1)+' dimulai (lanjutan cliffhanger Part '+p.part+')']});save();go('Series Manager')}
+function send(){const t=$('msg').value.trim();if(!t)return;S.chat.push({f:'CEO Aldi → '+$('to').value,t},{f:'Sistem',t:'Perintah dicatat. Belum ada backend AI, jadi tidak ada balasan karyawan.'});save();go('AI Chat')}
+function setV(id,v){S.proj.find(x=>x.id==id).video=v;save()}
+function cp(id){const p=S.proj.find(x=>x.id==id).pub;navigator.clipboard?.writeText(p.title+'\n'+p.cap+'\n'+p.tags).then(()=>alert('Tersalin'),()=>alert('Gagal menyalin'))}
+function queue(id){const p=S.proj.find(x=>x.id==id),w=prompt('Jadwal publikasi (mis. 2026-12-10 19:00)',p.pub.when||'');if(w===null)return;p.pub.when=w;p.status='terbit';log(p,'Masuk antrean publikasi manual (jadwal '+w+')');save();go('Video Library')}
+go('Virtual Office');
+</script><script>
+/* ===== Kantor pixel-art isometrik (platform kaca melayang) ===== */
+const W2=350,H2=200,tw=32,th=16,ox=159,oy=30,GX=10,GY=8;
+const P2=(x,y)=>[ox+(x-y)*tw/2,oy+(x+y)*th/2];
+const DK=[[2,2.7],[4,2.7],[6,2.7],[8,2.7],[2,5.1],[4,5.1],[6,5.1],[8,5.1]];
+const HC=['#5a3a1a','#c0392b','#222','#111','#6c3483','#e67e22','#444','#d4ac0d'];
+E.forEach((e,i)=>{e.d=DK[i];e.h=HC[i]});
+WP.length=0;WP.push([5,3.7],[1,3.7],[9,3.7],[5,7.6],[3,7.2],[8.5,3.7]);
+MEET.length=0;MEET.push([3.7,6.9],[4.6,6.2],[5.5,6.2],[6.4,6.9],[4.6,7.9],[5.5,7.9],[3.7,7.7],[6.4,7.7]);
+const sh=(c,a)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,parseInt(c.substr(i,2),16)+a)).toString(16).padStart(2,'0')).join('');
+const poly=(p,c)=>{cx.fillStyle=c;cx.beginPath();p.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]));cx.fill()};
+function bx(x,y,w,h,c,ht,e=0){cx.save();cx.translate(0,-e);const a=P2(x,y+h),b=P2(x+w,y+h),d=P2(x+w,y),t=[P2(x,y),d,b,a];
+poly([a,b,[b[0],b[1]-ht],[a[0],a[1]-ht]],sh(c,-35));poly([b,d,[d[0],d[1]-ht],[b[0],b[1]-ht]],sh(c,-60));poly(t.map(p=>[p[0],p[1]-ht]),c);cx.restore()}
+function plant(x,y){const[p,q]=P2(x,y);cx.fillStyle='#b5651d';cx.fillRect(p-3,q-5,6,5);cx.fillStyle='#2e9e4f';[[0,-10,4],[-3,-8,3],[3,-8,3],[0,-14,3]].forEach(a=>{cx.beginPath();cx.arc(p+a[0],q+a[1],a[2],0,7);cx.fill()})}
+function spr(c){const sit=c.st=='sit',[px,py]=P2(c.x,c.y+(sit?.35:0));cx.save();cx.translate(Math.round(px),Math.round(py));cx.scale(1.5,1.5);const x=0,y=0,s=Math.sin(c.w),walk=c.st=='walk',e=c.e;
+cx.fillStyle='rgba(0,0,0,.25)';cx.fillRect(x-5,y-1,10,3);
+if(sit){cx.fillStyle='#2d3a5a';cx.fillRect(x-3,y-5,6,2);}else{cx.fillStyle='#2d3a5a';cx.fillRect(x-3,y-6,2,6+(walk&&s>0?1:0));cx.fillRect(x+1,y-6,2,6+(walk&&s<=0?1:0));}
+cx.fillStyle=e.c;cx.fillRect(x-4,y-13,8,7);cx.fillStyle='#f5c8a0';
+if(c.st=='talk'){cx.fillRect(x-6,y-13,2,5);cx.fillRect(x+4,y-18-(Math.abs(s)>.5?1:0),2,7)}
+else if(sit){cx.fillRect(x-5,y-12,2,3+(s>0?1:0));cx.fillRect(x+3,y-12,2,3+(s>0?0:1))}
+else{cx.fillRect(x-6,y-13+(walk?Math.round(s):0),2,5);cx.fillRect(x+4,y-13-(walk?Math.round(s):0),2,5)}
+cx.fillRect(x-3,y-19,6,6);cx.fillStyle=e.h||'#222';cx.fillRect(x-4,y-21,8,3);cx.fillRect(x-4,y-19,1,3);
+cx.fillStyle='#222';cx.fillRect(x-2,y-16,1,1);cx.fillRect(x+1,y-16,1,1);
+cx.font='6px sans-serif';cx.textAlign='center';cx.lineWidth=2;cx.strokeStyle='#0008';cx.strokeText(e.n,x,y+6);cx.fillStyle='#fff';cx.fillText(e.n,x,y+6);
+if(c.say){const w=cx.measureText(c.say).width+6;cx.fillStyle='#fff';cx.fillRect(Math.round(x-w/2),y-35,Math.round(w),9);cx.fillStyle='#222';cx.fillText(c.say,x,y-28)}cx.restore()}
+function office2(){$('v').innerHTML='<canvas id="cv" width="700" height="400"></canvas><div class="c"><b>Tampilan = simulasi visual.</b> Karyawan duduk & mengetik <u>hanya</u> jika punya tugas aktif di Production Board (layar monitor menyala saat bekerja). Gerak lain hanya animasi dekoratif, bukan pekerjaan AI.<div id="meet" class="m"></div></div>';
+cv=$('cv');cx=cv.getContext('2d');chars=E.map(e=>({e,x:e.d[0],y:e.d[1]+.35,tx:e.d[0],ty:e.d[1],t:0,say:'',st:'idle',w:0}))}
+R['Virtual Office']=office2;
+function draw(){cx.setTransform(2,0,0,2,0,0);cx.clearRect(0,0,W2,H2);
+const g=cx.createLinearGradient(0,0,0,H2);g.addColorStop(0,'#3f8fe0');g.addColorStop(1,'#c4e6fb');cx.fillStyle=g;cx.fillRect(0,0,W2,H2);
+cx.fillStyle='#fff';[[20,15,50],[240,10,70],[290,60,45],[60,70,40]].forEach(a=>{cx.fillRect(a[0],a[1],a[2],8);cx.fillRect(a[0]+8,a[1]-5,a[2]-20,6)});
+cx.fillStyle='rgba(255,255,255,.28)';[[0,120,26,80],[30,140,22,60],[300,110,30,90],[330,135,20,65],[270,150,25,50]].forEach(a=>cx.fillRect(a[0],a[1],a[2],a[3]));
+const A=P2(0,GY),B=P2(GX,GY),C=P2(GX,0),T=12;
+poly([A,B,[B[0],B[1]+T],[A[0],A[1]+T]],'#8fd8f4');poly([B,C,[C[0],C[1]+T],[B[0],B[1]+T]],'#5fb6e0');
+cx.strokeStyle='#ffffff90';cx.lineWidth=1;for(let i=1;i<GX;i++){const a=P2(i,GY);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(a[0],a[1]+T);cx.stroke()}for(let j=1;j<GY;j++){const a=P2(GX,j);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(a[0],a[1]+T);cx.stroke()}
+for(let i=0;i<GX;i++)for(let j=0;j<GY;j++){let c=(i+j)%2?'#e6a35c':'#edb06a';if(i<2&&j>=5)c=(i+j)%2?'#f09aab':'#f4abb9';else if(i>=6&&j<2)c=(i+j)%2?'#aee3d0':'#bfeadb';else if(i>=3&&i<7&&j>=6)c=(i+j)%2?'#9bbbe6':'#abc8ee';poly([P2(i,j),P2(i+1,j),P2(i+1,j+1),P2(i,j+1)],c)}
+const it=[],Q=(z,f)=>it.push([z,f]);
+Q(7.3,()=>{bx(.3,5.6,.8,2,'#ee7f93',8);bx(.5,5.8,.4,.4,'#f7d23e',6,8)});
+Q(8.3,()=>{bx(6.4,.2,2.6,.8,'#8a5a32',7);bx(7.4,.35,.5,.12,'#223',7,7)});
+Q(5.6,()=>{const[p,q]=P2(5.9,.7);cx.fillStyle='#a0612a';cx.fillRect(p-1,q-16,2,16);cx.fillStyle='#2e9e4f';[[-5,-17],[5,-17],[0,-20],[-3,-15],[3,-15]].forEach(a=>cx.fillRect(p+a[0]-3,q+a[1],6,3))});
+Q(3,()=>{bx(2.4,.2,2,.12,'#f4f4f4',20);const[p,q]=P2(2.9,.4);cx.fillStyle='#d33';cx.fillRect(p,q-16,10,1);cx.fillRect(p,q-12,7,1);cx.fillStyle='#37c';cx.fillRect(p,q-8,9,1)});
+Q(7,()=>{bx(9.3,1.4,.6,2.8,'#7a4b2a',22);for(let r=0;r<3;r++)for(let k=0;k<6;k++){const[p,q]=P2(9.9,1.5+k*.42);cx.fillStyle=['#d33','#3a7','#37c','#fc3','#a5c'][(k+r)%5];cx.fillRect(Math.round(p)-2,Math.round(q)-6-r*7,3,5)}});
+Q(2.6,()=>plant(.4,2.2));Q(15,()=>plant(9.3,5.4));Q(5.2,()=>plant(1.5,5.0));
+Q(4.9,()=>{bx(.6,3.5,1,.5,'#fafafa',7);const[p,q]=P2(1.5,3.9);cx.fillStyle='#222';cx.fillRect(p-8,q-12,3,3);cx.fillRect(p-3,q-9,3,3);cx.fillStyle='#fafafa';cx.fillRect(p+2,q-14,5,5)});
+Q(14.3,()=>{bx(8.1,7.1,.4,.4,'#e04040',16);const[p,q]=P2(8.3,7.3);poly([[p-4,q-16],[p+4,q-16],[p,q-24]],'#fff');cx.fillStyle='#e04040';cx.fillRect(p-6,q-4,3,4);cx.fillRect(p+3,q-4,3,4)});
+Q(14,()=>{bx(8.8,6.2,1,.45,'#f2f2f2',5);bx(8.95,6.3,.4,.25,'#2a6fb0',4,5)});
+Q(14.2,()=>{const[p,q]=P2(9.3,4.8);cx.fillStyle='#8a5a32';cx.fillRect(p-4,q-6,1,6);cx.fillRect(p+3,q-6,1,6);cx.fillStyle='#fff';cx.fillRect(p-5,q-18,10,12);cx.fillStyle='#e67e22';cx.fillRect(p-3,q-14,5,3)});
+Q(7.2,()=>{bx(4.2,6.6,1.8,1,'#c98a4a',6)});Q(10,()=>bx(2.8,7.2,.7,.5,'#c8914f',4));
+E.forEach((e,i)=>{const[x,y]=e.d,on=!!active(i);
+Q(x+y-.8,()=>{bx(x-.9,y-1.2,1.8,.8,'#f4f6fa',9);bx(x-.35,y-1.0,.7,.14,on?'#6ef':'#334',9,9)});
+Q(x+y-.2,()=>bx(x-.3,y+.05,.6,.6,'#3b5ea8',5))});
+Q(8.9,()=>spr({e:{c:'#2d3436',h:'#111',n:'ALDI (CEO)'},x:7.7,y:1.1,st:'sit',w:performance.now()/60,say:''}));
+chars.forEach(c=>Q(c.x+c.y+(c.st=='sit'?.35:0),()=>spr(c)));
+it.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())}
+go('Virtual Office');
+</script></body></html>
