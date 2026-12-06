@@ -168,4 +168,21 @@ Q(8.9,()=>spr({e:{c:'#2d3436',h:'#111',n:'ALDI (CEO)'},x:7.7,y:1.1,st:'sit',w:pe
 chars.forEach(c=>Q(c.x+c.y+(c.st=='sit'?.35:0),()=>spr(c)));
 it.sort((a,b)=>a[0]-b[0]).forEach(a=>a[1]())}
 go('Virtual Office');
+</script><script>
+/* ===== Tombol AI (Gemini via Worker) ===== */
+const AI_URL='https://aldiva-ai.codeee.workers.dev';
+if(!S.set.backend){S.set.backend=AI_URL;save()}
+const TASK=['Riset 3 topik/tren yang sedang ramai untuk animasi TikTok vertikal 9:16 sesuai genre dan jenis proyek. Beri alasan singkat tiap topik dan rekomendasikan satu.','Kembangkan topik menjadi cerita lengkap (awal, konflik, klimaks, akhir). Jika series, akhiri dengan cliffhanger untuk part berikutnya.','Buat daftar karakter: nama, sifat, tampilan, ekspresi, emosi, dan aksi khas masing-masing.','Tulis skrip dan dialog per adegan untuk video 1-3 menit, format vertikal 9:16.','Buat daftar adegan (shot list): deskripsi visual, ilustrasi, dan gerakan animasi per adegan.','Susun rencana editing: urutan klip, musik, efek suara, dan teks subtitle.','Periksa kualitas semua materi sebelumnya: konsistensi cerita, dialog, durasi, kelayakan TikTok. Beri daftar masalah dan skor 1-10.','Siapkan publikasi TikTok: judul, caption, 8 hashtag, dan saran jadwal tayang.'];
+async function ai(id,b){const p=S.proj.find(x=>x.id==id),i=p.stage,t=$('o'+id),old=b.textContent;
+const ctx='Proyek: '+p.title+' | Genre: '+p.genre+' | Jenis: '+(p.type=='series'?'Series Part '+p.part+' dari '+p.eps+' episode':'Standalone')+'\nBrief: '+p.brief;
+const prev=p.out.slice(0,i).map((o,k)=>E[k].n+':\n'+o).join('\n\n').slice(-6000);
+b.disabled=true;b.textContent='⏳ '+E[i].n+' sedang bekerja…';
+try{const r=await fetch(S.set.backend||AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:E[i].n+' ('+E[i].r+')',task:TASK[i],input:ctx+'\n\nHasil tahap sebelumnya:\n'+(prev||'(belum ada)')})});
+const j=await r.json();if(!j.text)throw new Error(j.error||'Respons kosong');
+t.value=j.text;log(p,E[i].n+' membuat draf dengan Gemini (belum disimpan, menunggu cek)');save()}
+catch(e){alert('Gagal: '+e.message+'\n(Fitur ini hanya jalan dari situs github.io, bukan dari pratinjau Claude.)')}
+b.disabled=false;b.textContent=old}
+const _pb=R['Production Board'];
+R['Production Board']=function(){_pb();S.proj.filter(p=>p.status=='produksi').forEach(p=>{const t=$('o'+p.id);if(!t)return;const b=document.createElement('button');b.className='p';b.style.marginRight='6px';b.textContent='🤖 Kerjakan dengan AI';b.onclick=function(){ai(p.id,this)};t.insertAdjacentElement('afterend',b)})};
+if(tab=='Production Board')go(tab);
 </script></body></html>
