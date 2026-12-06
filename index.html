@@ -185,4 +185,23 @@ b.disabled=false;b.textContent=old}
 const _pb=R['Production Board'];
 R['Production Board']=function(){_pb();S.proj.filter(p=>p.status=='produksi').forEach(p=>{const t=$('o'+p.id);if(!t)return;const b=document.createElement('button');b.className='p';b.style.marginRight='6px';b.textContent='🤖 Kerjakan dengan AI';b.onclick=function(){ai(p.id,this)};t.insertAdjacentElement('afterend',b)})};
 if(tab=='Production Board')go(tab);
+</script><script>
+/* ===== Tahap A: gambar adegan oleh DINA ===== */
+const shrink=s=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.7))};im.onerror=rej;im.src=s});
+function scenes(txt){let a=txt.split(/\n(?=\s*(?:#+\s*)?(?:\*\*)?(?:adegan|scene|shot)\s*\d+|\s*\d+[.)]\s)/i).filter(s=>s.trim().length>25);if(a.length<2)a=txt.split(/\n\s*\n/).filter(s=>s.trim().length>25);return a.slice(0,6).map(s=>s.replace(/[*#]/g,'').trim().slice(0,500))}
+function imgHTML(p){return(p.imgs||[]).map(m=>`<div style="display:inline-block;margin:3px;text-align:center"><img src="${m.src}" style="height:150px;border-radius:6px"><br><a download="${esc(p.title)}-adegan${m.scene}.jpg" href="${m.src}">Unduh</a></div>`).join('')}
+async function gen(id,b){const p=S.proj.find(x=>x.id==id),t=$('o'+id),sc=scenes(t.value);
+if(!sc.length)return alert('Isi dulu daftar adegan (tekan 🤖 Kerjakan dengan AI atau tempel).');
+const ch=(p.out[2]||'').slice(0,800),g=$('g'+id);p.imgs=[];b.disabled=true;g.innerHTML='';
+for(let i=0;i<sc.length;i++){b.textContent='🎨 Adegan '+(i+1)+'/'+sc.length+'…';
+try{const r=await fetch(S.set.backend||AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'image',prompt:'Ilustrasi animasi kartun berwarna, komposisi vertikal 9:16, gaya konsisten, tanpa teks. Genre: '+p.genre+'. Karakter: '+ch+'\nAdegan: '+sc[i]})});
+const j=await r.json();if(!j.image)throw new Error(j.error||'Tidak ada gambar');
+p.imgs.push({scene:i+1,src:await shrink('data:'+j.mime+';base64,'+j.image)});save();g.innerHTML=imgHTML(p)}
+catch(e){alert('Adegan '+(i+1)+' gagal: '+e.message);break}}
+if(p.imgs.length)log(p,'DINA membuat '+p.imgs.length+' gambar adegan (Gemini)');save();b.disabled=false;b.textContent='🎨 Buat gambar adegan'}
+const _pb2=R['Production Board'];
+R['Production Board']=function(){_pb2();S.proj.filter(p=>p.status=='produksi'&&(p.stage==4||(p.imgs||[]).length)).forEach(p=>{const t=$('o'+p.id);if(!t)return;const g=document.createElement('div');g.id='g'+p.id;g.innerHTML=imgHTML(p);t.insertAdjacentElement('afterend',g);if(p.stage==4){const b=document.createElement('button');b.style.marginRight='6px';b.textContent='🎨 Buat gambar adegan';b.onclick=function(){gen(p.id,this)};t.insertAdjacentElement('afterend',b)}})};
+function galleries(){const a=S.proj.filter(p=>(p.imgs||[]).length&&['review','approved','terbit'].includes(p.status));if(a.length)$('v').insertAdjacentHTML('beforeend',a.map(p=>`<div class="c"><b>Gambar adegan: ${esc(p.title)}</b><br>${imgHTML(p)}</div>`).join(''))}
+['CEO Dashboard','Video Library'].forEach(k=>{const f=R[k];R[k]=function(){f();galleries()}});
+if(tab=='Production Board'||tab=='CEO Dashboard'||tab=='Video Library')go(tab);
 </script></body></html>
